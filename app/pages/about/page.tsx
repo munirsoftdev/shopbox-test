@@ -43,14 +43,8 @@ export default function AboutPage() {
 						The Founder of The Company
 					</h2>
 					<hr className="mb-6" />
-
 					<div className="space-y-2">
-						<h4 className="text-xl font-semibold text-green-800">
-							Assalamu Alaikum
-						</h4>
-						<h4 className="text-lg text-gray-800">
-							My name is <span className="text-pink-800 font-bold">Munir</span>
-						</h4>
+						<h4 className="text-lg text-gray-800">Munir Yahaya</h4>
 						<h4 className="text-lg text-gray-800">
 							I&apos;m a{" "}
 							<span className="text-pink-800 font-bold">Software</span> Engineer

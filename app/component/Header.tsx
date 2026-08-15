@@ -61,7 +61,7 @@ export default function Header() {
 								</span>
 							</Link>
 							<Link
-								href="/pages/user"
+								href="/pages/user/login"
 								className="text-gray-700 hover:text-pink-600 p-2"
 							>
 								<User size={22} />
@@ -155,13 +155,13 @@ export default function Header() {
 							</span>
 						</Link>
 						<Link
-							href="/pages/user"
+							href="/pages/user/login"
 							className="text-black hover:text-pink-600 p-2"
 						>
 							<User size={22} />
 						</Link>
 						<Link
-							href="/pages/admin"
+							href="/pages/admin/login"
 							className="flex items-center gap-2 text-black hover:text-pink-600"
 						>
 							<Settings size={18} />
@@ -209,7 +209,7 @@ export default function Header() {
 						</div>
 
 						<Link
-							href="/pages/admin"
+							href="/pages/admin/login"
 							onClick={() => setMobileOpen(false)}
 							className="flex items-center gap-3 px-2 py-2 hover:text-pink-600 rounded-lg"
 						>

@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ADMIN - Login with email + password
+model Admin {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique 
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+}
+
+// USER - Login with email + last 6 digits of phone as password
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  phone     String   
+  name      String
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+// ORDER - Full delivery info + cancellation logs
+model Order {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  tx_ref      String   @unique
+
+  // Relations
+  userId      String?  @db.ObjectId
+  user        User?    @relation(fields: [userId], references: [id])
+
+  // Delivery Information 
+  guestEmail  String   // 🟢 FIXED: Changed 'email' to 'guestEmail' to match your page query
+  fullName    String
+  phone       String
+  address     String
+  city        String
+  state       String?  
+  country     String?  @default("Nigeria")
+
+  // Order Details
+  items       Json     
+  subtotal    Float
+  deliveryFee Float    @default(2000)
+  total       Float
+  status      String   @default("pending") // pending, shipped, delivered, cancelled
+
+  // Cancel Tracking Information
+  cancelledBy  String? 
+  cancelReason String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

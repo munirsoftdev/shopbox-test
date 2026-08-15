@@ -65,7 +65,7 @@ export default function Footer() {
 								</Link>
 							</li>
 							<li>
-								<Link href="/pages/admin" className="hover:text-pink-500">
+								<Link href="/pages/admin/login" className="hover:text-pink-500">
 									Admin
 								</Link>
 							</li>

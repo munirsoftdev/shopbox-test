@@ -5,6 +5,7 @@ import Script from "next/script";
 import { useShop } from "../../context/shopContext";
 import Link from "next/link";
 import { FaArrowLeft } from "react-icons/fa";
+import emailjs from "@emailjs/browser";
 
 // Define the precise configuration structure for the Flutterwave overlay
 interface FlutterwaveConfig {
@@ -51,7 +52,7 @@ export default function CheckoutPage() {
 	});
 
 	const pay = () => {
-		// FIX 1: Validate FIRST before triggering loading state lock
+		// 1. Validate FIRST before triggering loading state lock
 		if (
 			!form.email ||
 			!form.fullName ||
@@ -68,10 +69,10 @@ export default function CheckoutPage() {
 
 		setLoading(true);
 
-		// 1. Generate unique reference safely inside your click event handler
+		// 2. Generate unique reference safely inside your click event handler
 		const uniqueTxRef = `TM_${Date.now()}`;
 
-		// 2. Open Flutterwave using the native window handler instance
+		// 3. Open Flutterwave using the native window handler instance
 		window.FlutterwaveCheckout({
 			public_key: process.env.NEXT_PUBLIC_FLW_PUBLIC_KEY || "",
 			tx_ref: uniqueTxRef,
@@ -86,21 +87,55 @@ export default function CheckoutPage() {
 			customizations: {
 				title: "shopbox-test",
 				description: `Payment for ${cart.length} items`,
-				logo: "shopBox.png",
+				logo: "favicon.ico",
 			},
-			callback: (response) => {
-				setLoading(false);
-				localStorage.setItem(
-					"lastOrder",
-					JSON.stringify({
-						ref: response.tx_ref,
-						cart,
-						total: cartTotal + 2000,
-						customer: form,
-					}),
-				);
-				clearCart();
-				router.push(`/pages/order-success?ref=${response.tx_ref}`);
+			callback: async (response) => {
+				// Only proceed if transaction was successful
+				if (
+					response.status === "successful" ||
+					response.status === "completed"
+				) {
+					const finalTotal = cartTotal + 2000;
+
+					// Send email notification containing all parameters
+					try {
+						await emailjs.send(
+							process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+							process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+							{
+								to_email: form.email,
+								order_id: response.tx_ref,
+								total: finalTotal,
+								phone_number: form.phone,
+							},
+							process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY!,
+						);
+					} catch (error) {
+						console.error("Email notification failed to send:", error);
+					}
+
+					// Log successful order details locally
+					localStorage.setItem(
+						"lastOrder",
+						JSON.stringify({
+							ref: response.tx_ref,
+							cart,
+							total: finalTotal,
+							customer: form,
+						}),
+					);
+
+					clearCart();
+
+					// 200ms delay lets Flutterwave safely unmount its iframe before page redirection
+					setTimeout(() => {
+						setLoading(false);
+						router.push(`/pages/order-success?ref=${response.tx_ref}`);
+					}, 200);
+				} else {
+					setLoading(false);
+					alert("Payment validation failed. Please try again.");
+				}
 			},
 			onclose: () => {
 				setLoading(false);
@@ -119,11 +154,8 @@ export default function CheckoutPage() {
 				<span className="text-sm font-medium">Go back</span>
 			</Link>
 
-			{/* 3. Inject optimized Flutterwave script asynchronously */}
-			<Script
-				src="https://checkout.flutterwave.com/v3.js"
-				strategy="afterInteractive"
-			/>
+			{/* Inject optimized Flutterwave script asynchronously */}
+			<Script src="https://flutterwave.com" strategy="afterInteractive" />
 
 			<h2 className="text-2xl font-bold mb-6">Checkout</h2>
 			<div className="grid md:grid-cols-2 gap-8">
@@ -152,9 +184,10 @@ export default function CheckoutPage() {
 						required
 					/>
 					<input
+						type="tel"
 						name="phone"
 						value={form.phone}
-						placeholder="Phone"
+						placeholder="Phone Number"
 						onChange={(e) =>
 							setForm({ ...form, [e.target.name]: e.target.value })
 						}
@@ -172,6 +205,7 @@ export default function CheckoutPage() {
 						required
 					/>
 					<input
+						type="text"
 						name="city"
 						value={form.city}
 						placeholder="City"
@@ -209,7 +243,7 @@ export default function CheckoutPage() {
 						</div>
 					</div>
 
-					{/* FIX 2 & 3: Clean flex wrapper spinner implementation */}
+					{/* Clean flex wrapper spinner implementation */}
 					<button
 						onClick={pay}
 						disabled={loading}
