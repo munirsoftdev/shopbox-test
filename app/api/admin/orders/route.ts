@@ -3,15 +3,18 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import {
+	ADMIN_SESSION_COOKIE,
+	verifyAdminSessionToken,
+} from "@/lib/adminSession";
 
 export async function GET() {
 	try {
-		// 1. Basic Security Check (Optional but highly recommended)
-		// Checks if an admin cookie exists before running heavy database queries
+		// Verify the admin session before querying orders.
 		const cookieStore = await cookies();
-		const adminSession = cookieStore.get("admin_session");
+		const adminSession = cookieStore.get(ADMIN_SESSION_COOKIE);
 
-		if (!adminSession || adminSession.value !== "authenticated") {
+		if (!verifyAdminSessionToken(adminSession?.value)) {
 			return NextResponse.json(
 				{ success: false, message: "Unauthorized access denied." },
 				{ status: 401 },
@@ -22,6 +25,21 @@ export async function GET() {
 		const orders = await prisma.order.findMany({
 			orderBy: {
 				createdAt: "desc",
+			},
+			select: {
+				id: true,
+				tx_ref: true,
+				guestEmail: true,
+				fullName: true,
+				phone: true,
+				address: true,
+				city: true,
+				items: true,
+				subtotal: true,
+				deliveryFee: true,
+				total: true,
+				status: true,
+				createdAt: true,
 			},
 		});
 

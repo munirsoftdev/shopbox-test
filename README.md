@@ -20,6 +20,34 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Local configuration
+
+Copy the example environment file and replace the placeholders with your own credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+Required configuration:
+
+- `DATABASE_URL`: MongoDB connection string.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: admin login credentials.
+- `ADMIN_SESSION_SECRET`: a private random secret of at least 32 bytes, used to sign admin sessions. Generate one with `openssl rand -base64 32` and add it to `.env.local`.
+- `USER_SESSION_SECRET`: a separate private random secret of at least 32 bytes, used to sign customer sessions.
+- `NEXT_PUBLIC_FLW_PUBLIC_KEY`: Flutterwave public key for checkout.
+- `FLW_SECRET_KEY`: Flutterwave secret key for server-side payment verification. Do not prefix it with `NEXT_PUBLIC_`.
+- `NEXT_PUBLIC_EMAILJS_SERVICE_ID`, `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID`, and `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY`: EmailJS credentials for order notifications.
+
+Use Flutterwave test keys during development. Generate a separate value for each session secret. Never commit `.env.local`, or paste private keys, session secrets, or database passwords into source files or chat.
+
+For the EmailJS template, set **To Email** to `{{to_email}}` (not your own fixed email address). The checkout sends `to_email`, `to_name`, `order_id`, comma-formatted `total`, `phone_number`, and `delivery_date` as template parameters.
+
+## Customer and admin access
+
+Customers sign in with the email entered at checkout and the last six digits of the phone number entered at checkout. Flutterwave's payer email is used only as transaction data and does not replace the customer's login email. Admins use their separately configured admin credentials to review orders and update their status.
+
+Customer-facing order numbers use the format `ID-XXXXXX`; the full database ID remains internal.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

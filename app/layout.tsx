@@ -10,9 +10,6 @@ import Loading from "./loading";
 
 export const metadata: Metadata = {
 	title: "ShopBox",
-	icons: {
-		icon: "favicon.ico",
-	},
 };
 
 export default function RootLayout({

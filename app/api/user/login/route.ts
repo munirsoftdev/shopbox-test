@@ -7,12 +7,15 @@ import {
 	registerFailedAttempt,
 	resetRateLimit,
 } from "@/lib/simpleRateLimit";
+import {
+	USER_SESSION_COOKIE,
+	createUserSessionToken,
+	userSessionCookieOptions,
+} from "@/lib/userSession";
 
 export async function POST(req: Request) {
-	// 2. Fetch client IP address
 	const ip = req.headers.get("x-forwarded-for") ?? "127.0.0.1";
 
-	// 3. Use isRateLimited (Returns true if they are blocked)
 	if (isRateLimited(ip)) {
 		return NextResponse.json(
 			{ success: false, message: "Too many tries. Wait 30 minutes." },
@@ -21,9 +24,26 @@ export async function POST(req: Request) {
 	}
 
 	try {
-		const { email, password } = await req.json();
+		let body: unknown;
+		try {
+			body = await req.json();
+		} catch {
+			return NextResponse.json(
+				{ success: false, message: "Invalid request data." },
+				{ status: 400 },
+			);
+		}
 
-		if (!email || !password) {
+		if (
+			typeof body !== "object" ||
+			body === null ||
+			!("email" in body) ||
+			!("password" in body) ||
+			typeof body.email !== "string" ||
+			typeof body.password !== "string" ||
+			!body.email.trim() ||
+			!body.password.trim()
+		) {
 			return NextResponse.json(
 				{
 					success: false,
@@ -33,13 +53,12 @@ export async function POST(req: Request) {
 			);
 		}
 
+		const email = body.email.trim().toLowerCase();
+		const password = body.password.trim();
 		const user = await prisma.user.findUnique({
-			where: {
-				email: email.toLowerCase().trim(),
-			},
+			where: { email },
 		});
 
-		// 4. Register a failed attempt if the user email doesn't exist
 		if (!user) {
 			registerFailedAttempt(ip);
 			return NextResponse.json(
@@ -54,8 +73,7 @@ export async function POST(req: Request) {
 		const cleanPhone = user.phone.replace(/[^0-9]/g, "");
 		const correctPassword = cleanPhone.slice(-6);
 
-		// 5. Register a failed attempt if the password is wrong
-		if (password.trim() !== correctPassword) {
+		if (password !== correctPassword) {
 			registerFailedAttempt(ip);
 			return NextResponse.json(
 				{
@@ -67,28 +85,27 @@ export async function POST(req: Request) {
 			);
 		}
 
-		// 6. Reset rate limit records on successful login
 		resetRateLimit(ip);
 
-		const ordersCount = await prisma.order.count({
-			where: {
-				userId: user.id,
-			},
-		});
-
-		return NextResponse.json({
+		const response = NextResponse.json({
 			success: true,
-			ordersCount,
 			user: {
 				id: user.id,
 				name: user.name,
 				email: user.email,
 			},
 		});
+		response.cookies.set(
+			USER_SESSION_COOKIE,
+			createUserSessionToken(user.id),
+			userSessionCookieOptions,
+		);
+
+		return response;
 	} catch (error) {
 		console.error("User login error:", error);
 		return NextResponse.json(
-			{ success: false, message: "An unexpected server error occurred." },
+			{ success: false, message: "Could not complete login." },
 			{ status: 500 },
 		);
 	}

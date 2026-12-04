@@ -1,11 +1,19 @@
 "use client";
 import { useState } from "react";
-import { FaLock, FaEnvelope, FaSignInAlt, FaSpinner } from "react-icons/fa";
+import {
+	FaLock,
+	FaEnvelope,
+	FaSignInAlt,
+	FaSpinner,
+	FaEye,
+	FaEyeSlash,
+} from "react-icons/fa";
 import { useRouter } from "next/navigation";
 
 export default function UserLogin() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
 	const router = useRouter();
@@ -33,18 +41,11 @@ export default function UserLogin() {
 				return;
 			}
 
-			if (data.ordersCount === 0) {
-				setError("You have not ordered yet. Go and shop first!");
-				setTimeout(() => router.push("/"), 2000);
-				return;
-			}
-
-			// Fixed path: Sends the user to the correct orders directory matching your server component
-			router.push(`/user/orders?email=${encodeURIComponent(email)}`);
+			router.push("/pages/user");
 		} catch (err) {
 			setError("Network error. Please try again later.");
 			setLoading(false);
-			console.log(err);
+			console.error("User login failed:", err);
 		}
 	};
 
@@ -73,12 +74,21 @@ export default function UserLogin() {
 					<div className="flex items-center border rounded-lg px-3 bg-zinc-50 border-zinc-200">
 						<FaLock className="text-pink-500" />
 						<input
-							type="password"
+							type={showPassword ? "text" : "password"}
 							placeholder="Last 6 digits of phone"
 							value={password}
 							onChange={(e) => setPassword(e.target.value)}
 							className="p-2 w-full outline-none bg-transparent"
 						/>
+						<button
+							type="button"
+							onClick={() => setShowPassword((visible) => !visible)}
+							aria-label={showPassword ? "Hide password" : "Show password"}
+							aria-pressed={showPassword}
+							className="ml-2 text-zinc-500 hover:text-zinc-800"
+						>
+							{showPassword ? <FaEyeSlash /> : <FaEye />}
+						</button>
 					</div>
 
 					<button

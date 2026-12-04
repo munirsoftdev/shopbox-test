@@ -1,9 +1,64 @@
 "use client";
-import { createContext, useContext, useState, ReactNode } from "react";
-import { Phone } from "../data/phones";
+import {
+	createContext,
+	useContext,
+	useState,
+	useSyncExternalStore,
+	ReactNode,
+} from "react";
+import { Phone, phones } from "../data/phones";
 import { FaShoppingCart } from "react-icons/fa";
 
 type CartItem = Phone & { quantity: number };
+const CART_STORAGE_KEY = "shopbox_cart";
+const CART_CHANGE_EVENT = "shopbox:cart-change";
+
+function getCartSnapshot() {
+	return typeof window === "undefined"
+		? null
+		: window.localStorage.getItem(CART_STORAGE_KEY);
+}
+
+function subscribeToCart(callback: () => void) {
+	window.addEventListener("storage", callback);
+	window.addEventListener(CART_CHANGE_EVENT, callback);
+	return () => {
+		window.removeEventListener("storage", callback);
+		window.removeEventListener(CART_CHANGE_EVENT, callback);
+	};
+}
+
+function parseCartSnapshot(snapshot: string | null): CartItem[] {
+	if (!snapshot) return [];
+
+	try {
+		const parsed: unknown = JSON.parse(snapshot);
+		if (!Array.isArray(parsed)) {
+			throw new Error("Stored cart is not an array.");
+		}
+
+		return parsed.flatMap((entry): CartItem[] => {
+			if (
+				typeof entry !== "object" ||
+				entry === null ||
+				!("id" in entry) ||
+				!("quantity" in entry) ||
+				typeof entry.id !== "string" ||
+				typeof entry.quantity !== "number" ||
+				!Number.isSafeInteger(entry.quantity) ||
+				entry.quantity < 1
+			) {
+				return [];
+			}
+			const product = phones.find((candidate) => candidate.id === entry.id);
+			if (!product || entry.quantity > product.countInStock) return [];
+			return [{ ...product, quantity: entry.quantity }];
+		});
+	} catch (error) {
+		console.error("Could not read the saved shopping cart:", error);
+		return [];
+	}
+}
 
 interface ShopContextType {
 	cart: CartItem[];
@@ -23,9 +78,25 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 export const ShopProvider = ({ children }: { children: ReactNode }) => {
-	const [cart, setCart] = useState<CartItem[]>([]);
+	const cartSnapshot = useSyncExternalStore(
+		subscribeToCart,
+		getCartSnapshot,
+		() => null,
+	);
+	const cart = parseCartSnapshot(cartSnapshot);
 	const [search, setSearch] = useState("");
 	const [toast, setToast] = useState<string | null>(null);
+
+	const updateCart = (updater: (previous: CartItem[]) => CartItem[]) => {
+		try {
+			const nextCart = updater(parseCartSnapshot(getCartSnapshot()));
+			window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
+			window.dispatchEvent(new Event(CART_CHANGE_EVENT));
+		} catch (error) {
+			console.error("Could not save the shopping cart:", error);
+			showToast("Could not save your cart. Please try again.");
+		}
+	};
 
 	const showToast = (message: string) => {
 		setToast(message);
@@ -33,12 +104,18 @@ export const ShopProvider = ({ children }: { children: ReactNode }) => {
 	};
 
 	const addToCart = (product: Phone) => {
-		if (product.countInStock === 0) return;
+		if (product.countInStock === 0) {
+			showToast(`${product.title} is out of stock`);
+			return;
+		}
 
-		setCart((prev) => {
+		updateCart((prev) => {
 			const existing = prev.find((item) => item.id === product.id);
 			if (existing) {
-				// if already in cart, increase qty
+				if (existing.quantity >= product.countInStock) {
+					showToast(`${product.title} has no more stock available`);
+					return prev;
+				}
 				showToast(`${product.title} quantity updated`);
 				return prev.map((item) =>
 					item.id === product.id ?
@@ -47,26 +124,30 @@ export const ShopProvider = ({ children }: { children: ReactNode }) => {
 				);
 			} else {
 				showToast(`${product.title} added to cart`);
-				// add new with qty 1
 				return [...prev, { ...product, quantity: 1 }];
 			}
 		});
 	};
 
 	const removeFromCart = (id: string) => {
-		setCart((prev) => prev.filter((item) => item.id !== id));
+		updateCart((prev) => prev.filter((item) => item.id !== id));
 	};
 
 	const increaseQty = (id: string) => {
-		setCart((prev) =>
-			prev.map((item) =>
-				item.id === id ? { ...item, quantity: item.quantity + 1 } : item,
-			),
+		updateCart((prev) =>
+			prev.map((item) => {
+				if (item.id !== id) return item;
+				if (item.quantity >= item.countInStock) {
+					showToast(`${item.title} has no more stock available`);
+					return item;
+				}
+				return { ...item, quantity: item.quantity + 1 };
+			}),
 		);
 	};
 
 	const decreaseQty = (id: string) => {
-		setCart(
+		updateCart(
 			(prev) =>
 				prev
 					.map((item) =>
@@ -82,7 +163,7 @@ export const ShopProvider = ({ children }: { children: ReactNode }) => {
 		0,
 	);
 	const clearCart = () => {
-		setCart([]);
+		updateCart(() => []);
 	};
 
 	return (

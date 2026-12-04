@@ -1,11 +1,18 @@
 "use client";
 import { useState } from "react";
-import { FaUserShield, FaEnvelope, FaLock, FaSignInAlt } from "react-icons/fa";
+import {
+	FaEnvelope,
+	FaLock,
+	FaSignInAlt,
+	FaEye,
+	FaEyeSlash,
+} from "react-icons/fa";
 import { useRouter } from "next/navigation";
 
 export default function AdminLogin() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
 	const [error, setError] = useState("");
 	const router = useRouter();
 
@@ -24,7 +31,7 @@ export default function AdminLogin() {
 			const data = await res.json();
 
 			if (res.ok && data.success) {
-				router.push("/admin");
+				router.push("/pages/admin");
 			} else {
 				// Use the specific error message sent by the server
 				setError(data.message || "Login failed. Access denied.");
@@ -39,19 +46,18 @@ export default function AdminLogin() {
 		<div className="min-h-screen flex items-center justify-center bg-zinc-900 text-white p-4">
 			<div className="bg-zinc-800 p-6 rounded-2xl w-full max-w-md">
 				<h1 className="text-2xl font-bold text-pink-500 mb-2 flex items-center gap-2">
-					<FaUserShield /> Admin Login
+					<FaSignInAlt /> Sign in
 				</h1>
 				<p className="text-gray-400 text-sm mb-4">
-					Only Shopbox admin can enter here.
+					Sign in to continue.
 				</p>
 
 				<div className="flex flex-col gap-3">
-					{/* Added missing "border" class below */}
 					<div className="flex items-center border border-zinc-700 rounded-lg px-3">
 						<FaEnvelope className="text-pink-500" />
 						<input
 							type="email"
-							placeholder="admin email"
+							placeholder="Your email"
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
 							className="p-2 w-full outline-none bg-transparent"
@@ -61,19 +67,28 @@ export default function AdminLogin() {
 					<div className="flex items-center border border-zinc-700 rounded-lg px-3">
 						<FaLock className="text-pink-500" />
 						<input
-							type="password"
-							placeholder="admin password"
+							type={showPassword ? "text" : "password"}
+							placeholder="Password"
 							value={password}
 							onChange={(e) => setPassword(e.target.value)}
 							className="p-2 w-full outline-none bg-transparent"
 						/>
+						<button
+							type="button"
+							onClick={() => setShowPassword((visible) => !visible)}
+							aria-label={showPassword ? "Hide password" : "Show password"}
+							aria-pressed={showPassword}
+							className="ml-2 text-gray-400 hover:text-white"
+						>
+							{showPassword ? <FaEyeSlash /> : <FaEye />}
+						</button>
 					</div>
 
 					<button
 						onClick={handleLogin}
 						className="bg-pink-600 text-white py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-pink-700 transition"
 					>
-						<FaSignInAlt /> Login
+						<FaSignInAlt /> Sign in
 					</button>
 
 					{error && (

@@ -103,16 +103,17 @@ export default function CartPage() {
 					</div>
 					<div className="flex justify-between mb-4">
 						<span>Delivery</span>
-						<span>Free</span>
+						<span>₦2,000</span>
 					</div>
 					<div className="flex justify-between text-lg font-bold border-t pt-4">
 						<span>Total</span>
-						<span>₦{cartTotal.toLocaleString()}</span>
+						<span>₦{(cartTotal + 2000).toLocaleString()}</span>
 					</div>
-					<Link href="/pages/checkout" className="block">
-						<button className="w-full bg-pink-700 text-white py-3 rounded-lg mt-4 hover:bg-pink-600">
-							Proceed to Checkout
-						</button>
+					<Link
+						href="/pages/checkout"
+						className="mt-4 block w-full rounded-lg bg-pink-700 py-3 text-center text-white hover:bg-pink-600"
+					>
+						Proceed to Checkout
 					</Link>
 				</div>
 			</div>

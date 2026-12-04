@@ -1,51 +1,73 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import {
+	ADMIN_SESSION_COOKIE,
+	verifyAdminSessionToken,
+} from "@/lib/adminSession";
 
 export async function POST(req: Request) {
 	try {
 		// Secure the update route against non-admin changes
 		const cookieStore = await cookies();
-		const adminSession = cookieStore.get("admin_session");
+		const adminSession = cookieStore.get(ADMIN_SESSION_COOKIE);
 
-		if (!adminSession || adminSession.value !== "authenticated") {
+		if (!verifyAdminSessionToken(adminSession?.value)) {
 			return NextResponse.json(
 				{ success: false, message: "Unauthorized" },
 				{ status: 401 },
 			);
 		}
 
-		const { id, status } = await req.json();
+		let body: unknown;
+		try {
+			body = await req.json();
+		} catch {
+			return NextResponse.json(
+				{ success: false, message: "Invalid request data." },
+				{ status: 400 },
+			);
+		}
 
-		if (!id || !["shipped", "cancelled"].includes(status)) {
+		if (
+			typeof body !== "object" ||
+			body === null ||
+			!("id" in body) ||
+			!("status" in body) ||
+			typeof body.id !== "string" ||
+			!body.id ||
+			(body.status !== "shipped" && body.status !== "cancelled")
+		) {
 			return NextResponse.json(
 				{ success: false, message: "Invalid payload" },
 				{ status: 400 },
 			);
 		}
 
-		// Protect shipped orders from being tampered with
-		const currentOrder = await prisma.order.findUnique({
-			where: { id },
-			select: { status: true },
+		const { id, status } = body;
+		const result = await prisma.order.updateMany({
+			where: { id, status: "pending" },
+			data: {
+				status,
+				cancelledBy: status === "cancelled" ? "admin" : null,
+			},
 		});
-		if (!currentOrder) {
+		if (result.count !== 1) {
+			const currentOrder = await prisma.order.findUnique({
+				where: { id },
+				select: { status: true },
+			});
+			if (!currentOrder) {
+				return NextResponse.json(
+					{ success: false, message: "Order not found" },
+					{ status: 404 },
+				);
+			}
 			return NextResponse.json(
-				{ success: false, message: "Order not found" },
-				{ status: 404 },
+				{ success: false, message: "Only pending orders can be changed." },
+				{ status: 409 },
 			);
 		}
-		if (currentOrder.status === "shipped") {
-			return NextResponse.json(
-				{ success: false, message: "Shipped orders cannot be changed" },
-				{ status: 400 },
-			);
-		}
-
-		await prisma.order.update({
-			where: { id },
-			data: { status },
-		});
 
 		return NextResponse.json({ success: true });
 	} catch (error) {

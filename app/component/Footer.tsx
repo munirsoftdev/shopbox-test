@@ -9,7 +9,13 @@ import {
 	MdSecurity,
 	MdLocalShipping,
 } from "react-icons/md";
-import { FaInstagram, FaTwitter, FaTelegram, FaWhatsapp } from "react-icons/fa";
+import {
+	FaInstagram,
+	FaTwitter,
+	FaTelegram,
+	FaWhatsapp,
+	FaSignInAlt,
+} from "react-icons/fa";
 
 export default function Footer() {
 	return (
@@ -65,8 +71,11 @@ export default function Footer() {
 								</Link>
 							</li>
 							<li>
-								<Link href="/pages/admin/login" className="hover:text-pink-500">
-									Admin
+								<Link
+									href="/pages/admin/login"
+									className="flex items-center gap-2 hover:text-pink-500"
+								>
+									<FaSignInAlt /> Sign in
 								</Link>
 							</li>
 						</ul>

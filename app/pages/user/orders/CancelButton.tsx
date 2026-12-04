@@ -16,18 +16,24 @@ export default function CancelButton({ orderId }: { orderId: string }) {
 		setIsPending(true);
 
 		try {
-			// Directs to the centralized update endpoint instead of the deleted cancel route
-			const res = await fetch("/api/orders/update", {
+			const res = await fetch("/api/user/orders/cancel", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ id: orderId, status: "cancelled" }),
+				body: JSON.stringify({ orderId }),
 			});
 
 			if (res.ok) {
-				// Tells Next.js to refresh data on the server seamlessly without reloading the tab
 				router.refresh();
 			} else {
-				alert("Could not cancel order. It might already be processed.");
+				const result: unknown = await res.json();
+				const message =
+					typeof result === "object" &&
+					result !== null &&
+					"message" in result &&
+					typeof result.message === "string"
+						? result.message
+						: "Could not cancel this order.";
+				alert(message);
 			}
 		} catch (err) {
 			console.log(err);

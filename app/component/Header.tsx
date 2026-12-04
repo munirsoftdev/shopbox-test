@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Home, User, Settings, Menu, Tag, Search, X } from "lucide-react";
+import { Home, User, LogIn, Menu, Tag, Search, X } from "lucide-react";
 import { useShop } from "../context/shopContext";
 import { FaShoppingCart } from "react-icons/fa";
 
@@ -164,8 +164,8 @@ export default function Header() {
 							href="/pages/admin/login"
 							className="flex items-center gap-2 text-black hover:text-pink-600"
 						>
-							<Settings size={18} />
-							<span className="text-sm font-medium">Admin</span>
+							<LogIn size={18} />
+							<span className="text-sm font-medium">Sign in</span>
 						</Link>
 					</nav>
 				</div>
@@ -213,7 +213,7 @@ export default function Header() {
 							onClick={() => setMobileOpen(false)}
 							className="flex items-center gap-3 px-2 py-2 hover:text-pink-600 rounded-lg"
 						>
-							<Settings size={20} /> Admin
+							<LogIn size={20} /> Sign in
 						</Link>
 					</div>
 				)}
